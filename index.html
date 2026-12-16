@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DJI vs. Insta360 Bilingual Corpus</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0;
+      --text: #0f172a; --muted: #475569; --primary: #2563eb; --primary-hover: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff; padding: 1.8rem 1.25rem;
+    }
+    .container { max-width: 1380px; margin: 0 auto; padding: 0 1.25rem; }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.6rem; }
+    header p { margin: 0; color: #cbd5e1; font-size: 0.94rem; }
+    .notice-box {
+      display: none; margin: 1.2rem 0; padding: 1.1rem 1.25rem;
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+      align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .notice-box.show { display: flex; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.9rem; margin: 1.2rem 0;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0.85rem 1.05rem;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; }
+    .stat-value { font-size: 1.4rem; font-weight: 700; margin-top: 0.15rem; }
+    .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      padding: 0.5rem 1.05rem; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .controls {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-bottom: 1rem;
+    }
+    .controls input[type="search"], .controls select {
+      padding: 0.48rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.88rem; background: #fff;
+    }
+    .controls input[type="search"] { flex: 1 1 240px; min-width: 190px; }
+    .btn {
+      padding: 0.48rem 0.88rem; border-radius: 7px; font-size: 0.86rem; font-weight: 600;
+      border: 1px solid var(--border); background: #f1f5f9; color: var(--text); cursor: pointer; text-decoration: none;
+    }
+    .btn:hover { background: #e2e8f0; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .toggle-label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+    .table-wrap {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      overflow-x: auto; margin-bottom: 2.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; min-width: 960px; }
+    thead th {
+      background: #f1f5f9; color: #334155; font-weight: 600; text-align: left;
+      padding: 0.72rem 0.85rem; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    thead th.sortable { cursor: pointer; }
+    thead th.sortable:hover { color: var(--primary); }
+    tbody td { padding: 0.72rem 0.85rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:hover { background: #f8fafc; }
+    .badge { display: inline-block; padding: 0.14rem 0.52rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+    .badge-dji { background: #eff6ff; color: #1d4ed8; }
+    .badge-insta { background: #fef3c7; color: #b45309; }
+    .badge-adaptive { background: #ecfdf5; color: #047857; }
+    .badge-mixed { background: #f3e8ff; color: #7e22ce; }
+    .badge-defensive { background: #fef2f2; color: #b91c1c; }
+    .badge-neutral { background: #f1f5f9; color: #475569; }
+    .text-cell { max-width: 320px; white-space: pre-wrap; word-break: break-word; }
+    .clamped { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .detail-btn {
+      background: transparent; border: 1px solid #cbd5e1; color: var(--primary);
+      border-radius: 6px; padding: 0.28rem 0.6rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .detail-btn:hover { background: #eff6ff; border-color: var(--primary); }
+    .status-msg { text-align: center; padding: 2.8rem 1rem; color: var(--muted); }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      z-index: 100; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; max-width: 820px; width: 100%;
+      max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(15,23,42,0.25);
+    }
+    .modal-header {
+      padding: 1.05rem 1.35rem; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #fff;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.08rem; }
+    .close-btn { border: none; background: #f1f5f9; width: 32px; height: 32px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; }
+    .modal-body { padding: 1.2rem 1.35rem; }
+    .meta-row {
+      display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border);
+    }
+    .section-box { margin-bottom: 1rem; }
+    .section-box h3 { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); margin: 0 0 0.35rem; }
+    .section-content {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.8rem 0.95rem; white-space: pre-wrap; word-break: break-word; font-size: 0.9rem;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 0 1rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>DJI &amp; Insta360 客户投诉与商家回应双语语料库</h1>
+      <p>Bilingual Corpus of Customer Complaints &amp; Merchant Responses (EN_Trustpilot &amp; CN_JD)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice-box" id="localNotice">
+      <div id="noticeText">本地直接双击预览时，浏览器会拦截自动读取表格；点击右侧按钮选择 <strong>Corpus_DJI_Insta360_Final.xlsx</strong> 即可预览（上传到 GitHub Pages 后会自动加载）。</div>
+      <label class="btn btn-primary" style="cursor:pointer;">
+        选择本地 Excel 文件预览
+        <input type="file" id="filePicker" accept=".xlsx,.xls" style="display:none;" />
+      </label>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-label">当前显示 / Showing</div><div class="stat-value" id="statShowing">0</div></div>
+      <div class="stat-card"><div class="stat-label">总语料数 / Total</div><div class="stat-value" id="statTotal">0</div></div>
+      <div class="stat-card"><div class="stat-label">EN_Trustpilot / CN_JD</div><div class="stat-value" id="statSheets">0 / 0</div></div>
+      <div class="stat-card"><div class="stat-label">DJI / Insta360</div><div class="stat-value" id="statBrands">0 / 0</div></div>
+    </section>
+
+    <div class="tabs" id="tabsContainer" role="tablist"></div>
+
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="搜索 ID、产品型号、评论内容、商家回复或立场备注..." />
+      <select id="brandFilter"><option value="">全部品牌 (Brand)</option></select>
+      <select id="topicFilter"><option value="">全部主题 (Topic)</option></select>
+      <select id="stanceFilter"><option value="">全部立场 (Stance)</option></select>
+      <label class="toggle-label"><input type="checkbox" id="expandAllToggle" /> 展开全文</label>
+      <button class="btn" id="resetBtn">重置筛选</button>
+      <button class="btn btn-primary" id="exportBtn">导出当前 CSV</button>
+      <a class="btn" href="./Corpus_DJI_Insta360_Final.xlsx" download>下载原 Excel</a>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="id">ID ↕</th>
+            <th class="sortable" data-sort="brand">Brand ↕</th>
+            <th>Product / Model</th>
+            <th class="sortable" data-sort="date">Date ↕</th>
+            <th class="sortable" data-sort="topic">Topic ↕</th>
+            <th class="sortable" data-sort="stance">Stance ↕</th>
+            <th>Customer Review</th>
+            <th>Merchant Response</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="status-msg" id="statusMsg">正在加载语料库数据...</div>
+    </div>
+  </main>
+
+  <footer>Corpus Viewer · Hosted on GitHub Pages · Source: <code>Corpus_DJI_Insta360_Final.xlsx</code></footer>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">条目详情</h2>
+        <button class="close-btn" id="closeModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const EXCEL_PATH = "./Corpus_DJI_Insta360_Final.xlsx";
+    const XLSX_CDNS = [
+      "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+      "https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"
+    ];
+
+    let CORPUS_DATA = [];
+    let SHEET_NAMES = [];
+    let activeSheet = "ALL";
+    let sortField = "id";
+    let sortAsc = true;
+
+    const $ = id => document.getElementById(id);
+
+    function loadScript(urls, idx = 0) {
+      return new Promise((resolve, reject) => {
+        if (window.XLSX) return resolve();
+        if (idx >= urls.length) return reject(new Error("Excel 解析库加载失败，请检查网络连接。"));
+        const s = document.createElement("script");
+        s.src = urls[idx];
+        s.onload = () => resolve();
+        s.onerror = () => loadScript(urls, idx + 1).then(resolve).catch(reject);
+        document.head.appendChild(s);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function cleanVal(val) {
+      if (val === null || val === undefined) return "";
+      if (val instanceof Date && !isNaN(val)) {
+        const y = val.getFullYear();
+        const m = String(val.getMonth() + 1).padStart(2, "0");
+        const d = String(val.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+      return String(val).trim();
+    }
+
+    function getStanceClass(stance) {
+      const s = stance.toLowerCase();
+      if (s.includes("adaptive") || s.includes("适应")) return "badge-adaptive";
+      if (s.includes("mixed") || s.includes("混合")) return "badge-mixed";
+      if (s.includes("defensive") || s.includes("防御")) return "badge-defensive";
+      return "badge-neutral";
+    }
+
+    function parseWorkbook(arrayBuffer) {
+      const wb = XLSX.read(arrayBuffer, { type: "array", cellDates: true });
+      SHEET_NAMES = wb.SheetNames;
+      const list = [];
+      wb.SheetNames.forEach(sheetName => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+        rows.forEach(row => {
+          const notes = cleanVal(row["Stance_&_Notes"]);
+          const stance = notes ? notes.split(/[;；]/)[0].trim() : "";
+          const id = cleanVal(row["ID"]);
+          if (!id && !cleanVal(row["Customer_Review"])) return;
+          list.push({
+            sheet: sheetName,
+            id,
+            platform: cleanVal(row["Platform"]),
+            brand: cleanVal(row["Brand"]),
+            product: cleanVal(row["Product/Model"]),
+            date: cleanVal(row["Date"]),
+            rating: cleanVal(row["Rating"]),
+            topic: cleanVal(row["Complaint_Topic"]),
+            review: cleanVal(row["Customer_Review"]),
+            response: cleanVal(row["Merchant_Response"]),
+            followup: cleanVal(row["Customer_Follow_up"]),
+            stance,
+            notes
+          });
+        });
+      });
+      CORPUS_DATA = list;
+      activeSheet = "ALL";
+      buildTabs();
+      populateDropdowns();
+      render();
+      $("localNotice").classList.remove("show");
+    }
+
+    function buildTabs() {
+      const counts = {};
+      SHEET_NAMES.forEach(name => counts[name] = CORPUS_DATA.filter(r => r.sheet === name).length);
+      $("statTotal").textContent = CORPUS_DATA.length;
+      $("statSheets").textContent = `${counts["EN_Trustpilot"] || 0} / ${counts["CN_JD"] || 0}`;
+
+      const html = [
+        `<button class="tab-btn active" data-sheet="ALL">全部数据 All (${CORPUS_DATA.length})</button>`,
+        ...SHEET_NAMES.map(name => `<button class="tab-btn" data-sheet="${escapeHtml(name)}">${escapeHtml(name)} (${counts[name]})</button>`)
+      ].join("");
+      $("tabsContainer").innerHTML = html;
+
+      $("tabsContainer").querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          $("tabsContainer").querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeSheet = btn.dataset.sheet;
+          populateDropdowns();
+          render();
+        });
+      });
+    }
+
+    function populateDropdowns() {
+      const pool = activeSheet === "ALL" ? CORPUS_DATA : CORPUS_DATA.filter(r => r.sheet === activeSheet);
+      const fill = (el, label, values) => {
+        const prev = el.value;
+        el.innerHTML = `<option value="">${label}</option>` +
+          values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+        if (values.includes(prev)) el.value = prev;
+      };
+      fill($("brandFilter"), "全部品牌 (Brand)", [...new Set(pool.map(r => r.brand).filter(Boolean))].sort());
+      fill($("topicFilter"), "全部主题 (Topic)", [...new Set(pool.map(r => r.topic).filter(Boolean))].sort());
+      fill($("stanceFilter"), "全部立场 (Stance)", [...new Set(pool.map(r => r.stance).filter(Boolean))].sort());
+    }
+
+    function getFilteredData() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const brand = $("brandFilter").value;
+      const topic = $("topicFilter").value;
+      const stance = $("stanceFilter").value;
+
+      const filtered = CORPUS_DATA.filter(r => {
+        if (activeSheet !== "ALL" && r.sheet !== activeSheet) return false;
+        if (brand && r.brand !== brand) return false;
+        if (topic && r.topic !== topic) return false;
+        if (stance && r.stance !== stance) return false;
+        if (q) {
+          const hay = [r.id, r.platform, r.brand, r.product, r.date, r.topic, r.review, r.response, r.followup, r.notes].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const va = (a[sortField] || "").toLowerCase();
+        const vb = (b[sortField] || "").toLowerCase();
+        if (va < vb) return sortAsc ? -1 : 1;
+        if (va > vb) return sortAsc ? 1 : -1;
+        return 0;
+      });
+      return filtered;
+    }
+
+    function render() {
+      const rows = getFilteredData();
+      const clampClass = $("expandAllToggle").checked ? "" : "clamped";
+
+      $("statShowing").textContent = rows.length;
+      const djiCount = rows.filter(r => r.brand === "DJI").length;
+      const instaCount = rows.filter(r => r.brand === "Insta360").length;
+      $("statBrands").textContent = `${djiCount} / ${instaCount}`;
+
+      if (!rows.length) {
+        $("tableBody").innerHTML = "";
+        $("statusMsg").textContent = CORPUS_DATA.length ? "没有符合筛选条件的记录。" : "尚未加载数据。";
+        $("statusMsg").style.display = "block";
+        return;
+      }
+      $("statusMsg").style.display = "none";
+
+      $("tableBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${escapeHtml(r.id)}</strong><div style="font-size:0.75rem;color:#64748b;">${escapeHtml(r.platform)} · ${escapeHtml(r.rating)}</div></td>
+          <td><span class="badge ${r.brand === "DJI" ? "badge-dji" : "badge-insta"}">${escapeHtml(r.brand)}</span></td>
+          <td>${escapeHtml(r.product || "—")}</td>
+          <td style="white-space:nowrap;">${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.topic)}</td>
+          <td><span class="badge ${getStanceClass(r.stance)}">${escapeHtml(r.stance)}</span></td>
+          <td class="text-cell"><div class="${clampClass}">${escapeHtml(r.review)}</div></td>
+          <td class="text-cell"><div class="${clampClass}">${escapeHtml(r.response)}</div></td>
+          <td><button class="detail-btn" data-id="${escapeHtml(r.id)}">查看详情</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function openModal(id) {
+      const item = CORPUS_DATA.find(r => r.id === id);
+      if (!item) return;
+      $("modalTitle").textContent = `${item.id} · ${item.brand} (${item.platform})`;
+      $("modalBody").innerHTML = `
+        <div class="meta-row">
+          <span><strong>工作表：</strong>${escapeHtml(item.sheet)}</span>
+          <span><strong>产品型号：</strong>${escapeHtml(item.product || "未注明")}</span>
+          <span><strong>日期：</strong>${escapeHtml(item.date)}</span>
+          <span><strong>评分：</strong>${escapeHtml(item.rating)}</span>
+          <span><strong>投诉主题：</strong>${escapeHtml(item.topic)}</span>
+        </div>
+        <div class="section-box"><h3>Customer Review（客户评价）</h3><div class="section-content">${escapeHtml(item.review)}</div></div>
+        <div class="section-box"><h3>Merchant Response（商家回复）</h3><div class="section-content">${escapeHtml(item.response)}</div></div>
+        ${item.followup ? `<div class="section-box"><h3>Customer Follow-up（客户追评 / 更新）</h3><div class="section-content">${escapeHtml(item.followup)}</div></div>` : ""}
+        <div class="section-box"><h3>Stance &amp; Notes（立场标注与备注）</h3><div class="section-content">${escapeHtml(item.notes)}</div></div>
+      `;
+      $("modalBackdrop").classList.add("open");
+    }
+
+    function exportCsv() {
+      const rows = getFilteredData();
+      const headers = ["Sheet", "ID", "Platform", "Brand", "Product/Model", "Date", "Rating", "Complaint_Topic", "Customer_Review", "Merchant_Response", "Customer_Follow_up", "Stance_&_Notes"];
+      const csvEsc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [
+        headers.join(","),
+        ...rows.map(r => [r.sheet, r.id, r.platform, r.brand, r.product, r.date, r.rating, r.topic, r.review, r.response, r.followup, r.notes].map(csvEsc).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `Corpus_DJI_Insta360_${activeSheet}.csv`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function init() {
+      try {
+        await loadScript(XLSX_CDNS);
+        const res = await fetch(EXCEL_PATH);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buf = await res.arrayBuffer();
+        parseWorkbook(buf);
+      } catch (err) {
+        $("localNotice").classList.add("show");
+        $("statusMsg").textContent = "未能自动读取同目录下的 Corpus_DJI_Insta360_Final.xlsx。如果正在本地预览，请点击上方蓝色按钮选择表格；如果在 GitHub Pages 上，请确认两个文件在同一目录且文件名完全一致。";
+      }
+    }
+
+    $("filePicker").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => parseWorkbook(ev.target.result);
+      reader.readAsArrayBuffer(file);
+    });
+
+    document.querySelectorAll("thead th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const field = th.dataset.sort;
+        sortAsc = sortField === field ? !sortAsc : true;
+        sortField = field;
+        render();
+      });
+    });
+
+    $("tableBody").addEventListener("click", e => {
+      const btn = e.target.closest(".detail-btn");
+      if (btn) openModal(btn.dataset.id);
+    });
+
+    ["searchInput", "brandFilter", "topicFilter", "stanceFilter", "expandAllToggle"].forEach(id => {
+      $(id).addEventListener("input", render);
+      $(id).addEventListener("change", render);
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      $("searchInput").value = "";
+      $("brandFilter").value = "";
+      $("topicFilter").value = "";
+      $("stanceFilter").value = "";
+      $("expandAllToggle").checked = false;
+      render();
+    });
+
+    $("exportBtn").addEventListener("click", exportCsv);
+    $("closeModalBtn").addEventListener("click", () => $("modalBackdrop").classList.remove("open"));
+    $("modalBackdrop").addEventListener("click", e => { if (e.target === $("modalBackdrop")) $("modalBackdrop").classList.remove("open"); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") $("modalBackdrop").classList.remove("open"); });
+
+    init();
+  </script>
+</body>
+</html>
